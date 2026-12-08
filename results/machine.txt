@@ -1,0 +1,9 @@
+CPU Model: 13th Gen Intel(R) Core(TM) i5-13450HX
+Physical Cores: 10 (6 Performance cores + 4 Efficiency cores)
+Logical Processors: 16
+Total Physical RAM: 16 GiB (17,179,869,184 bytes installed; 16,849,256,448 bytes / 15.69 GiB OS-addressable)
+RAM Speed: 5600 MT/s
+Operating System: Windows (x86_64)
+Python Version: 3.12.16
+PyTorch Version: 2.15.0
+Locked PyTorch Threads (torch.set_num_threads): 6

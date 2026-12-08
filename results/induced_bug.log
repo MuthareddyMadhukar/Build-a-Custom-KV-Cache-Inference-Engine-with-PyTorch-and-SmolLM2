@@ -1,0 +1,25 @@
+=== Induced Cache Write Off-By-One Bug Reproduction Log ===
+Injection: In CustomSmolLM2Decoder.forward_step, decode token at position t was written into cache slot t - 1 (start_pos - 1 : end_pos - 1) instead of slot t (start_pos : end_pos), while attention read cache[:, :end_pos].
+
+Result summary:
+diverges at step 2
+
+Observed parity metrics across the 5 prompts (first 3 steps each):
+- prompt_id=1, step=1: max_abs_diff=2.86102295e-05, argmax_match=1  (prefill OK)
+- prompt_id=1, step=2: max_abs_diff=8.43166733e+00, argmax_match=0  <-- DIVERGED
+- prompt_id=1, step=3: max_abs_diff=5.48094273e+00, argmax_match=0
+- prompt_id=2, step=1: max_abs_diff=2.47955322e-05, argmax_match=1  (prefill OK)
+- prompt_id=2, step=2: max_abs_diff=9.84243774e+00, argmax_match=0  <-- DIVERGED
+- prompt_id=3, step=1: max_abs_diff=2.43186951e-05, argmax_match=1  (prefill OK)
+- prompt_id=3, step=2: max_abs_diff=1.12292128e+01, argmax_match=1  <-- logit spike (>1e4x tolerance)
+- prompt_id=4, step=1: max_abs_diff=1.85966492e-05, argmax_match=1  (prefill OK)
+- prompt_id=4, step=2: max_abs_diff=1.75084896e+01, argmax_match=0  <-- DIVERGED
+- prompt_id=5, step=1: max_abs_diff=2.09808350e-05, argmax_match=1  (prefill OK)
+- prompt_id=5, step=2: max_abs_diff=3.94937515e+00, argmax_match=0  <-- DIVERGED
+
+Overall buggy parity run: max_abs_diff=1.751e+01, argmax_match=83/100 (17 argmax mismatches).
+
+Explanation of why divergence occurs at step 2:
+Step 1 executes the prefill pass for prompt tokens 0..N-1, writing them correctly into cache slots 0..N-1 and predicting the first generated token with normal numerical parity (max_abs_diff <= 2.86e-05). At step 2 (the first single-token decode step, at position t = N), writing K and V into slot t - 1 = N - 1 causes two simultaneous corruptions: (1) it overwrites the last prompt token's K/V entry at index N - 1 with the new token's rotated K/V (which carries RoPE phase for position N, not N - 1), and (2) it leaves cache slot N uninitialized (zeros). When attention reads slices [:, :N+1], the query at position N attends to a missing self-key at slot N (zero vector) and a phase-corrupted key at slot N - 1 across all 30 layers, causing immediate logit divergence at step 2.
+
+Bug status: Reverted in decoder.py; clean parity verified (max_abs_diff=4.864e-05, argmax_match=100/100).

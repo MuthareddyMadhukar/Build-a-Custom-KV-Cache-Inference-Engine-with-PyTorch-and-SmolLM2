@@ -1,0 +1,22 @@
+[
+  {
+    "prompt_id": 1,
+    "text": "The key advantage of grouped-query attention during LLM inference is"
+  },
+  {
+    "prompt_id": 2,
+    "text": "In Python, a binary search algorithm on a sorted list works by"
+  },
+  {
+    "prompt_id": 3,
+    "text": "Explain why memory bandwidth limits autoregressive token generation:"
+  },
+  {
+    "prompt_id": 4,
+    "text": "Once upon a time in a quiet coastal town, a lighthouse keeper discovered"
+  },
+  {
+    "prompt_id": 5,
+    "text": "To calculate the exact KV cache size in bytes for a transformer model,"
+  }
+]

@@ -1,0 +1,27 @@
+services:
+  smollm2-bench:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smollm2-kv-bench
+    env_file:
+      - .env.example
+    environment:
+      - OMP_NUM_THREADS=${OMP_NUM_THREADS:-6}
+      - MKL_NUM_THREADS=${MKL_NUM_THREADS:-6}
+      - TORCH_NUM_THREADS=${TORCH_NUM_THREADS:-6}
+      - HF_HOME=${HF_HOME:-/root/.cache/huggingface}
+    volumes:
+      - ./results:/app/results
+      - hf_cache:/root/.cache/huggingface
+    command: >
+      sh -c "python bench.py --all && python scripts/plot_results.py && pytest -q tests"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import pathlib; assert all(pathlib.Path(p).exists() for p in ['results/config_used.json','results/parity.csv','results/decode.csv','results/memory.csv'])"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  hf_cache:
